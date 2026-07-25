@@ -1,0 +1,45 @@
+{
+  "name": "darkly-glass",
+  "displayName": "Darkly Glass",
+  "description": "An 80%-opaque Darkly glass theme for transparent KDE Plasma VS Code windows.",
+  "publisher": "devl0rd",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "DevL0rd",
+    "email": "dmhzmxn@gmail.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DevL0rd/VSCode-Darkly-Glass-Theme.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "files": [
+    "themes/**",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "darkly",
+    "glass",
+    "kde",
+    "plasma",
+    "transparent"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "id": "Darkly Glass",
+        "label": "Darkly Glass",
+        "uiTheme": "vs-dark",
+        "path": "./themes/darkly-glass.json"
+      }
+    ]
+  }
+}
