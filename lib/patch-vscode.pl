@@ -9,7 +9,9 @@ use JSON::PP qw(decode_json);
 
 my $WINDOW_MARKER = '/*darkly-glass:transparent-window*/';
 my $BACKING_MARKER = '/*darkly-glass:transparent-backing*/';
+my $WORKBENCH_MARKER = '/*darkly-glass:transparent-workbench*/';
 my $IDENT = qr/[A-Za-z_\$][A-Za-z0-9_\$]*/;
+my $WORKBENCH_PATCH = 'this._win.webContents.on("did-finish-load",()=>{this._win&&!this._win.isDestroyed()&&this._win.webContents.insertCSS(".monaco-workbench{background-color:transparent!important}.monaco-workbench .part.titlebar{background-color:var(--vscode-titleBar-activeBackground)!important}.monaco-workbench .part.titlebar.inactive{background-color:var(--vscode-titleBar-inactiveBackground)!important}",{cssOrigin:"user"}).catch(()=>{})})' . $WORKBENCH_MARKER;
 
 my $mode = 'status';
 my $quiet = 0;
@@ -92,8 +94,10 @@ sub process_file {
     my $updated = $source;
     if ($requested_mode eq 'apply') {
         return 'already patched' if $status eq 'patched';
-        if ($status eq 'legacy-patched') {
-            $updated = normalize_legacy_patch($updated);
+        if ($status eq 'workbench-incomplete-patched') {
+            $updated = apply_workbench_patch($updated);
+        } elsif ($status eq 'legacy-patched') {
+            $updated = apply_workbench_patch(normalize_legacy_patch($updated));
         } elsif ($status eq 'unpatched') {
             $updated = apply_patch($updated);
         } else {
@@ -104,6 +108,8 @@ sub process_file {
         return 'already unpatched' if $status eq 'unpatched';
         if ($status eq 'patched') {
             $updated = remove_patch($updated);
+        } elsif ($status eq 'workbench-incomplete-patched') {
+            $updated = remove_workbench_incomplete_patch($updated);
         } elsif ($status eq 'legacy-patched') {
             $updated = remove_legacy_patch($updated);
         } else {
@@ -123,8 +129,10 @@ sub source_status {
 
     my $marked_window = count_matches($source, qr/\{transparent:!0\}\Q$WINDOW_MARKER\E/);
     my $marked_backing = count_matches($source, qr/"#00000000"\Q$BACKING_MARKER\E/);
-    return 'patched' if $marked_window == 1 && $marked_backing == 1;
-    return 'unsupported' if $marked_window || $marked_backing;
+    my $marked_workbench = count_matches($source, qr/\Q$WORKBENCH_MARKER\E/);
+    return 'patched' if $marked_window == 1 && $marked_backing == 1 && $marked_workbench == 1;
+    return 'workbench-incomplete-patched' if $marked_window == 1 && $marked_backing == 1 && $marked_workbench == 0;
+    return 'unsupported' if $marked_window || $marked_backing || $marked_workbench;
 
     my $original_window = count_matches(
         $source,
@@ -162,10 +170,40 @@ sub apply_patch {
     ~$1 . '(' . $2 . ',"#00000000"' . $BACKING_MARKER . ')' . $3~gex);
     die "Expected exactly one native background anchor, found $backing_count" unless $backing_count == 1;
 
-    return $source;
+    return apply_workbench_patch($source);
 }
 
 sub remove_patch {
+    my ($source) = @_;
+
+    $source = remove_workbench_patch($source);
+
+    return remove_workbench_incomplete_patch($source);
+}
+
+sub apply_workbench_patch {
+    my ($source) = @_;
+
+    my $workbench_count = ($source =~ s~
+        (this\._win=new\ $IDENT\.BrowserWindow\($IDENT\))
+    ~$1 . ',' . $WORKBENCH_PATCH~gex);
+    die "Expected exactly one workbench window anchor, found $workbench_count" unless $workbench_count == 1;
+
+    return $source;
+}
+
+sub remove_workbench_patch {
+    my ($source) = @_;
+
+    my $workbench_count = ($source =~ s~
+        ,\Q$WORKBENCH_PATCH\E
+    ~~gx);
+    die "Expected exactly one marked workbench patch, found $workbench_count" unless $workbench_count == 1;
+
+    return $source;
+}
+
+sub remove_workbench_incomplete_patch {
     my ($source) = @_;
 
     my $window_count = ($source =~ s~

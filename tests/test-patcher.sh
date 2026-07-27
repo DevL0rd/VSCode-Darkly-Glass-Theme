@@ -19,6 +19,9 @@ perl "$PATCHER" --apply "$working" >/dev/null
 [[ $(perl "$PATCHER" --status "$working") == *': patched' ]]
 rg -q -F '/*darkly-glass:transparent-window*/' "$working"
 rg -q -F '/*darkly-glass:transparent-backing*/' "$working"
+rg -q -F '/*darkly-glass:transparent-workbench*/' "$working"
+rg -q -F '.monaco-workbench{background-color:transparent!important}' "$working"
+rg -q -F '.part.titlebar.inactive{background-color:var(--vscode-titleBar-inactiveBackground)!important}' "$working"
 node --check "$working"
 
 first_hash=$(sha256sum "$working")
@@ -26,6 +29,15 @@ perl "$PATCHER" --apply "$working" >/dev/null
 second_hash=$(sha256sum "$working")
 [[ "$first_hash" == "$second_hash" ]]
 
+perl "$PATCHER" --remove "$working" >/dev/null
+cmp "$pristine" "$working"
+
+cp "$pristine" "$working"
+perl "$PATCHER" --apply "$working" >/dev/null
+perl -0pi -e 's/,this\._win\.webContents\.on\("did-finish-load".*?\/\*darkly-glass:transparent-workbench\*\///s' "$working"
+[[ $(perl "$PATCHER" --status "$working") == *': workbench-incomplete-patched' ]]
+perl "$PATCHER" --apply "$working" >/dev/null
+[[ $(perl "$PATCHER" --status "$working") == *': patched' ]]
 perl "$PATCHER" --remove "$working" >/dev/null
 cmp "$pristine" "$working"
 
