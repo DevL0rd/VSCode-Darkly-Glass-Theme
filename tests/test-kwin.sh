@@ -18,11 +18,15 @@ kwriteconfig6 --file kwinrc --group Effect-better-blur-dx --key WindowClasses di
 kwriteconfig6 --file kwinrc --group Effect-better-blur-dx --key BlurMatching --type bool false
 
 "$MANAGER" install "$TEST_DIR/state" >/dev/null
-[[ $(kreadconfig6 --file kwinrc --group Effect-better-blur-dx --key WindowClasses) == discord,code ]]
+[[ $(kreadconfig6 --file kwinrc --group Effect-better-blur-dx --key WindowClasses) == $'discord\ncode' ]]
 [[ $(kreadconfig6 --file kwinrc --group Effect-better-blur-dx --key BlurMatching) == true ]]
 
+"$MANAGER" install "$TEST_DIR/state" >/dev/null
+[[ $(kreadconfig6 --file kwinrc --group Effect-better-blur-dx --key WindowClasses) == $'discord\ncode' ]]
+
+kwriteconfig6 --file kwinrc --group Effect-better-blur-dx --key WindowClasses $'discord\ncode\nempryo-desktop'
 "$MANAGER" uninstall "$TEST_DIR/state" >/dev/null
-[[ $(kreadconfig6 --file kwinrc --group Effect-better-blur-dx --key WindowClasses) == discord ]]
+[[ $(kreadconfig6 --file kwinrc --group Effect-better-blur-dx --key WindowClasses) == $'discord\nempryo-desktop' ]]
 [[ $(kreadconfig6 --file kwinrc --group Effect-better-blur-dx --key BlurMatching) == false ]]
 
 mkdir -p "$TEST_DIR/empty-config" "$TEST_DIR/empty-state"

@@ -9,9 +9,64 @@ use JSON::PP qw(decode_json);
 
 my $WINDOW_MARKER = '/*darkly-glass:transparent-window*/';
 my $BACKING_MARKER = '/*darkly-glass:transparent-backing*/';
-my $WORKBENCH_MARKER = '/*darkly-glass:transparent-workbench*/';
+my $WORKBENCH_MARKER_V1 = '/*darkly-glass:transparent-workbench*/';
+my $WORKBENCH_MARKER_V2 = '/*darkly-glass:transparent-workbench-v2*/';
+my $WORKBENCH_MARKER_V3 = '/*darkly-glass:transparent-workbench-v3*/';
+my $WORKBENCH_MARKER_V4 = '/*darkly-glass:transparent-workbench-v4*/';
+my $WORKBENCH_MARKER_V5 = '/*darkly-glass:transparent-workbench-v5*/';
+my $WORKBENCH_MARKER = '/*darkly-glass:transparent-workbench-v6*/';
 my $IDENT = qr/[A-Za-z_\$][A-Za-z0-9_\$]*/;
-my $WORKBENCH_PATCH = 'this._win.webContents.on("did-finish-load",()=>{this._win&&!this._win.isDestroyed()&&this._win.webContents.insertCSS(".monaco-workbench{background-color:transparent!important}.monaco-workbench .part.titlebar{background-color:var(--vscode-titleBar-activeBackground)!important}.monaco-workbench .part.titlebar.inactive{background-color:var(--vscode-titleBar-inactiveBackground)!important}",{cssOrigin:"user"}).catch(()=>{})})' . $WORKBENCH_MARKER;
+my $WORKBENCH_CSS_V2 = join '', (
+    '.monaco-workbench{background-color:transparent!important}',
+    '.monaco-workbench .part.titlebar{background-color:var(--vscode-titleBar-activeBackground)!important}',
+    '.monaco-workbench .part.titlebar.inactive{background-color:var(--vscode-titleBar-inactiveBackground)!important}',
+    '.monaco-workbench .part.editor .monaco-editor{background-color:transparent!important}',
+    '.monaco-workbench .part.editor .monaco-editor-background{background-color:transparent!important}',
+    '.monaco-workbench.style-override .monaco-pane-view .pane{background-color:transparent!important}',
+    '.monaco-workbench.style-override .monaco-pane-view .pane>.pane-header:not(:hover){background-color:transparent!important}',
+    '.monaco-workbench .part.sidebar .monaco-tree-sticky-container{background-color:transparent!important}',
+    '.monaco-workbench .part.sidebar .monaco-tree-sticky-container .monaco-tree-sticky-row.monaco-list-row:not(:hover){background-color:transparent!important}',
+);
+my $WORKBENCH_CSS_V3 = join '', (
+    '.monaco-workbench{background-color:transparent!important}',
+    '.monaco-workbench .part.titlebar{background-color:var(--vscode-titleBar-activeBackground)!important}',
+    '.monaco-workbench .part.titlebar.inactive{background-color:var(--vscode-titleBar-inactiveBackground)!important}',
+    '.monaco-workbench .part.editor .editor-group-container>.editor-container{background-color:transparent!important}',
+    '.monaco-workbench .part.editor .monaco-editor{background-color:transparent!important}',
+    '.monaco-workbench .part.editor .monaco-editor-background{background-color:transparent!important}',
+    '.monaco-workbench .part.sidebar .monaco-pane-view .pane{background-color:transparent!important}',
+    '.monaco-workbench .part.sidebar .monaco-pane-view .pane>.pane-header:not(:hover){background-color:transparent!important}',
+    '.monaco-workbench .part.sidebar .monaco-list{background-color:transparent!important}',
+    '.monaco-workbench .part.sidebar .monaco-tree-sticky-container{background-color:transparent!important}',
+    '.monaco-workbench .part.sidebar .monaco-tree-sticky-container .monaco-tree-sticky-row.monaco-list-row:not(:hover){background-color:transparent!important}',
+);
+my $WORKBENCH_CSS_V4 = $WORKBENCH_CSS_V3 . '.monaco-workbench .part.sidebar .monaco-list-rows{background-color:transparent!important}';
+my $WORKBENCH_CSS_V5 = $WORKBENCH_CSS_V4 . '.monaco-workbench.floating-panels,.monaco-workbench.floating-panels>.monaco-grid-view{background-color:transparent!important}';
+my $WORKBENCH_CSS = join '', (
+    '.monaco-workbench{background-color:var(--vscode-editor-background)!important}',
+    '.monaco-workbench>.monaco-grid-view{background-color:transparent!important}',
+    '.monaco-workbench .part.titlebar{background-color:transparent!important}',
+    '.monaco-workbench>.monaco-grid-view .part.editor{background-color:transparent!important}',
+    '.monaco-workbench .part.editor>.content{background-color:transparent!important}',
+    '.monaco-workbench .part.editor .editor-group-container>.editor-container{background-color:transparent!important}',
+    '.monaco-workbench .part.editor .monaco-editor{background-color:transparent!important}',
+    '.monaco-workbench .part.editor .monaco-editor-background{background-color:transparent!important}',
+    '.monaco-workbench .part.editor .monaco-list-rows{background-color:transparent!important}',
+    '.monaco-workbench .monaco-tree-sticky-container{background-color:transparent!important}',
+);
+my $WORKBENCH_PATCH_V1 = 'this._win.webContents.on("did-finish-load",()=>{this._win&&!this._win.isDestroyed()&&this._win.webContents.insertCSS(".monaco-workbench{background-color:transparent!important}.monaco-workbench .part.titlebar{background-color:var(--vscode-titleBar-activeBackground)!important}.monaco-workbench .part.titlebar.inactive{background-color:var(--vscode-titleBar-inactiveBackground)!important}",{cssOrigin:"user"}).catch(()=>{})})' . $WORKBENCH_MARKER_V1;
+my $WORKBENCH_PATCH_V2 = 'this._win.webContents.on("did-finish-load",()=>{this._win&&!this._win.isDestroyed()&&this._win.webContents.insertCSS("' . $WORKBENCH_CSS_V2 . '",{cssOrigin:"user"}).catch(()=>{})})' . $WORKBENCH_MARKER_V2;
+my $WORKBENCH_PATCH_V3 = 'this._win.webContents.on("did-finish-load",()=>{this._win&&!this._win.isDestroyed()&&this._win.webContents.insertCSS("' . $WORKBENCH_CSS_V3 . '",{cssOrigin:"user"}).catch(()=>{})})' . $WORKBENCH_MARKER_V3;
+my $WORKBENCH_PATCH_V4 = 'this._win.webContents.on("did-finish-load",()=>{this._win&&!this._win.isDestroyed()&&this._win.webContents.insertCSS("' . $WORKBENCH_CSS_V4 . '",{cssOrigin:"user"}).catch(()=>{})})' . $WORKBENCH_MARKER_V4;
+my $WORKBENCH_PATCH_V5 = 'this._win.webContents.on("did-finish-load",()=>{this._win&&!this._win.isDestroyed()&&this._win.webContents.insertCSS("' . $WORKBENCH_CSS_V5 . '",{cssOrigin:"user"}).catch(()=>{})})' . $WORKBENCH_MARKER_V5;
+my @OUTDATED_WORKBENCH_PATCHES = (
+    [$WORKBENCH_MARKER_V5, $WORKBENCH_PATCH_V5],
+    [$WORKBENCH_MARKER_V4, $WORKBENCH_PATCH_V4],
+    [$WORKBENCH_MARKER_V3, $WORKBENCH_PATCH_V3],
+    [$WORKBENCH_MARKER_V2, $WORKBENCH_PATCH_V2],
+    [$WORKBENCH_MARKER_V1, $WORKBENCH_PATCH_V1],
+);
+my $WORKBENCH_PATCH = 'this._win.webContents.on("did-finish-load",()=>{this._win&&!this._win.isDestroyed()&&this._win.webContents.insertCSS("' . $WORKBENCH_CSS . '",{cssOrigin:"user"}).catch(()=>{})})' . $WORKBENCH_MARKER;
 
 my $mode = 'status';
 my $quiet = 0;
@@ -94,7 +149,9 @@ sub process_file {
     my $updated = $source;
     if ($requested_mode eq 'apply') {
         return 'already patched' if $status eq 'patched';
-        if ($status eq 'workbench-incomplete-patched') {
+        if ($status eq 'workbench-outdated-patched') {
+            $updated = upgrade_workbench_patch($updated);
+        } elsif ($status eq 'workbench-incomplete-patched') {
             $updated = apply_workbench_patch($updated);
         } elsif ($status eq 'legacy-patched') {
             $updated = apply_workbench_patch(normalize_legacy_patch($updated));
@@ -108,6 +165,9 @@ sub process_file {
         return 'already unpatched' if $status eq 'unpatched';
         if ($status eq 'patched') {
             $updated = remove_patch($updated);
+        } elsif ($status eq 'workbench-outdated-patched') {
+            $updated = remove_outdated_workbench_patch($updated);
+            $updated = remove_workbench_incomplete_patch($updated);
         } elsif ($status eq 'workbench-incomplete-patched') {
             $updated = remove_workbench_incomplete_patch($updated);
         } elsif ($status eq 'legacy-patched') {
@@ -130,9 +190,12 @@ sub source_status {
     my $marked_window = count_matches($source, qr/\{transparent:!0\}\Q$WINDOW_MARKER\E/);
     my $marked_backing = count_matches($source, qr/"#00000000"\Q$BACKING_MARKER\E/);
     my $marked_workbench = count_matches($source, qr/\Q$WORKBENCH_MARKER\E/);
-    return 'patched' if $marked_window == 1 && $marked_backing == 1 && $marked_workbench == 1;
-    return 'workbench-incomplete-patched' if $marked_window == 1 && $marked_backing == 1 && $marked_workbench == 0;
-    return 'unsupported' if $marked_window || $marked_backing || $marked_workbench;
+    my $marked_outdated_workbench = 0;
+    $marked_outdated_workbench += count_matches($source, qr/\Q$_->[0]\E/) for @OUTDATED_WORKBENCH_PATCHES;
+    return 'patched' if $marked_window == 1 && $marked_backing == 1 && $marked_workbench == 1 && $marked_outdated_workbench == 0;
+    return 'workbench-outdated-patched' if $marked_window == 1 && $marked_backing == 1 && $marked_outdated_workbench == 1 && $marked_workbench == 0;
+    return 'workbench-incomplete-patched' if $marked_window == 1 && $marked_backing == 1 && $marked_outdated_workbench == 0 && $marked_workbench == 0;
+    return 'unsupported' if $marked_window || $marked_backing || $marked_outdated_workbench || $marked_workbench;
 
     my $original_window = count_matches(
         $source,
@@ -192,6 +255,13 @@ sub apply_workbench_patch {
     return $source;
 }
 
+sub upgrade_workbench_patch {
+    my ($source) = @_;
+
+    $source = remove_outdated_workbench_patch($source);
+    return apply_workbench_patch($source);
+}
+
 sub remove_workbench_patch {
     my ($source) = @_;
 
@@ -201,6 +271,21 @@ sub remove_workbench_patch {
     die "Expected exactly one marked workbench patch, found $workbench_count" unless $workbench_count == 1;
 
     return $source;
+}
+
+sub remove_outdated_workbench_patch {
+    my ($source) = @_;
+
+    for my $outdated (@OUTDATED_WORKBENCH_PATCHES) {
+        my ($marker, $patch) = @$outdated;
+        next if index($source, $marker) < 0;
+        my $workbench_count = ($source =~ s~
+            ,\Q$patch\E
+        ~~gx);
+        die "Expected exactly one marked outdated workbench patch, found $workbench_count" unless $workbench_count == 1;
+        return $source;
+    }
+    die "Expected one recognized outdated workbench patch";
 }
 
 sub remove_workbench_incomplete_patch {
