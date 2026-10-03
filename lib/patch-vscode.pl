@@ -109,7 +109,7 @@ my @known_paths = (
     '/opt/visual-studio-code-insiders/resources/app/out/main.js',
 );
 
-my @paths = @requested_paths ? @requested_paths : grep { -f $_ } @known_paths;
+my @paths = map { patch_target($_) } (@requested_paths ? @requested_paths : grep { -f $_ } @known_paths);
 die "No supported Code main.js installation was found.\n" unless @paths;
 
 my %seen;
@@ -130,6 +130,13 @@ for my $path (@paths) {
 }
 
 exit($failed && !$best_effort ? 1 : 0);
+
+sub patch_target {
+    my ($path) = @_;
+    return $path unless (File::Spec->splitpath($path))[2] eq 'main.js';
+    my $implementation = File::Spec->catfile(dirname($path), 'mainImpl.js');
+    return -f $implementation ? $implementation : $path;
+}
 
 sub process_file {
     my ($path, $requested_mode) = @_;
@@ -389,6 +396,7 @@ sub find_executable {
 
 sub refuse_checksum_protected_main {
     my ($main_path) = @_;
+    my $file_name = (File::Spec->splitpath($main_path))[2];
     my $out_directory = dirname($main_path);
     my $app_directory = dirname($out_directory);
     my $product_path = File::Spec->catfile($app_directory, 'product.json');
@@ -401,7 +409,7 @@ sub refuse_checksum_protected_main {
 
     my $product = eval { decode_json($product_source) };
     return unless $product && ref($product->{checksums}) eq 'HASH';
-    if (exists $product->{checksums}->{'main.js'}) {
-        die "This Code build checksum-protects out/main.js; refusing to create an integrity warning";
+    if (exists $product->{checksums}->{$file_name}) {
+        die "This Code build checksum-protects out/$file_name; refusing to create an integrity warning";
     }
 }

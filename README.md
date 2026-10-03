@@ -7,7 +7,7 @@ Darkly Glass gives Visual Studio Code a KDE-friendly Darkly glass appearance wit
 - Installs the `Darkly Glass` VS Code color theme from the bundled VSIX.
 - Selects the theme and VS Code's supported custom window controls.
 - Enables Better Blur DX matching for the `code` window class when KDE tools are available.
-- Applies two small, marked, reversible changes to VS Code's Electron `main.js` so the window is created with transparency and without an opaque native backing layer.
+- Applies two small, marked, reversible changes to VS Code's Electron `main.js` (or `mainImpl.js` next to it, where VS Code 1.140 and later moved that code) so the window is created with transparency and without an opaque native backing layer.
 - Installs a `pacman` post-transaction hook that reapplies the patch after VS Code package updates.
 - Preserves the previous VS Code and KWin settings for uninstall.
 
@@ -52,7 +52,7 @@ If a future VS Code release changes its Electron bootstrap enough that the safe 
 - `/opt/visual-studio-code/resources/app/out/main.js`
 - `/opt/visual-studio-code-insiders/resources/app/out/main.js`
 
-An explicit `main.js` path can also be passed to `lib/patch-vscode.pl`.
+An explicit `main.js` path can also be passed to `lib/patch-vscode.pl`. When an `out/mainImpl.js` sits next to it, that file is patched instead.
 
 ## Development checks
 

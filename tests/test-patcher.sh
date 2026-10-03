@@ -120,6 +120,18 @@ perl "$PATCHER" --apply "$legacy" >/dev/null
 perl "$PATCHER" --remove "$legacy" >/dev/null
 cmp "$pristine" "$legacy"
 
+split_out="$TEST_DIR/split/out"
+mkdir -p "$split_out"
+printf '%s\n' 'import("./mainImpl.js")' > "$split_out/main.js"
+cp "$split_out/main.js" "$TEST_DIR/split-main.js"
+cp "$pristine" "$split_out/mainImpl.js"
+[[ $(perl "$PATCHER" --status "$split_out/main.js") == "$split_out/mainImpl.js: unpatched" ]]
+perl "$PATCHER" --apply "$split_out/main.js" >/dev/null
+[[ $(perl "$PATCHER" --status "$split_out/main.js") == "$split_out/mainImpl.js: patched" ]]
+cmp "$TEST_DIR/split-main.js" "$split_out/main.js"
+perl "$PATCHER" --remove "$split_out/main.js" >/dev/null
+cmp "$pristine" "$split_out/mainImpl.js"
+
 printf '%s\n' 'function unsupported(){return true}' > "$unsupported"
 unsupported_hash=$(sha256sum "$unsupported")
 if perl "$PATCHER" --apply "$unsupported" >/dev/null 2>&1; then
