@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+DIR=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+TITLE="Darkly Glass"
+LOG="$DIR/update.log"
+exec > >(tee "$LOG") 2>&1
+
+notify_owner() {
+    local owner=$1 uid=$2 home=$3 title=$4 body=$5 error
+    if ! error=$(runuser -u "$owner" -- env -i HOME="$home" USER="$owner" LOGNAME="$owner" PATH="/usr/local/bin:/usr/bin:/bin" \
+        XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+        gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+        --method org.freedesktop.Notifications.Notify "$TITLE" 0 dialog-error "$title" "$body" '[]' "{'urgency': <byte 2>}" 0 2>&1 >/dev/null); then
+        printf 'vscode-darkly-glass: could not send the "%s" desktop notification: %s\n' "$title" "$error" >&2
+    fi
+}
+
+if [[ ! -r $DIR/owner ]]; then
+    echo "vscode-darkly-glass: $DIR/owner is missing, run ./install.sh again to repair the update hook" >&2
+    exit 1
+fi
+mapfile -t state <"$DIR/owner"
+owner="${state[0]:-}"
+checkout="${state[1]:-}"
+if [[ -z $owner || -z $checkout ]]; then
+    echo "vscode-darkly-glass: $DIR/owner is incomplete, run ./install.sh again to repair the update hook" >&2
+    exit 1
+fi
+if ! uid=$(id -u "$owner") || ! home=$(getent passwd "$owner" | cut -d: -f6) || [[ -z $home ]]; then
+    echo "vscode-darkly-glass: the owner $owner of this update hook no longer exists, run ./install.sh again" >&2
+    exit 1
+fi
+
+if "$DIR/patch-vscode" --apply --all --quiet; then
+    exit 0
+fi
+echo "vscode-darkly-glass: reapplying the transparency patch after the VS Code update failed"
+notify_owner "$owner" "$uid" "$home" "$TITLE patch failed" \
+    "Reapplying the transparency patch after a VS Code update failed, so VS Code may be opaque. Read the log in $LOG, then run ./install.sh in $checkout to retry."
+exit 0

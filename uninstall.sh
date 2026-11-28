@@ -40,6 +40,11 @@ fi
 if [[ -e "$SYSTEM_PATCHER" ]]; then
   sudo unlink "$SYSTEM_PATCHER"
 fi
+for system_file in "$SYSTEM_DIR/reapply-after-update" "$SYSTEM_DIR/owner" "$SYSTEM_DIR/update.log"; do
+  if [[ -e "$system_file" ]]; then
+    sudo unlink "$system_file"
+  fi
+done
 sudo rmdir "$SYSTEM_DIR" 2>/dev/null || true
 
 echo "Restoring VS Code settings..."

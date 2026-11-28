@@ -53,6 +53,8 @@ export DARKLY_GLASS_MAIN_JS="$TEST_DIR/app/out/main.js"
 [[ $(perl "$ROOT_DIR/lib/patch-vscode.pl" --status "$TEST_DIR/app/out/main.js") == *': patched' ]]
 [[ -x "$TEST_DIR/system/vscode-darkly-glass/patch-vscode" ]]
 [[ -f "$TEST_DIR/hooks/95-vscode-darkly-glass.hook" ]]
+[[ -x "$TEST_DIR/system/vscode-darkly-glass/reapply-after-update" ]]
+[[ $(<"$TEST_DIR/system/vscode-darkly-glass/owner") == "$(id -un)"$'\n'"$ROOT_DIR" ]]
 node --check "$TEST_DIR/app/out/main.js"
 python3 - "$CODE_USER_SETTINGS" <<'PY'
 import json
@@ -68,6 +70,7 @@ rg -q -- '--install-extension .*darkly-glass-1.0.0.vsix --force' "$MOCK_CODE_LOG
 cmp "$TEST_DIR/pristine-main.js" "$TEST_DIR/app/out/main.js"
 [[ ! -e "$TEST_DIR/system/vscode-darkly-glass/patch-vscode" ]]
 [[ ! -e "$TEST_DIR/hooks/95-vscode-darkly-glass.hook" ]]
+[[ ! -e "$TEST_DIR/system/vscode-darkly-glass" ]]
 [[ ! -e "$XDG_STATE_HOME/vscode-darkly-glass" ]]
 python3 - "$CODE_USER_SETTINGS" <<'PY'
 import json

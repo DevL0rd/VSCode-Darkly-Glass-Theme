@@ -55,6 +55,8 @@ echo "Configuring KDE blur matching when available..."
 echo "Installing the persistent system patcher and pacman hook..."
 sudo install -d -o root -g root -m 755 "$SYSTEM_DIR" "$(dirname -- "$PACMAN_HOOK")"
 sudo install -o root -g root -m 755 "$ROOT_DIR/lib/patch-vscode.pl" "$SYSTEM_PATCHER"
+sudo install -o root -g root -m 755 "$ROOT_DIR/packaging/reapply-after-update" "$SYSTEM_DIR/reapply-after-update"
+printf '%s\n%s\n' "$(id -un)" "$ROOT_DIR" | sudo install -o root -g root -m 644 /dev/stdin "$SYSTEM_DIR/owner"
 sudo install -o root -g root -m 644 "$ROOT_DIR/packaging/95-vscode-darkly-glass.hook" "$PACMAN_HOOK"
 
 echo "Applying the Electron transparency patch..."

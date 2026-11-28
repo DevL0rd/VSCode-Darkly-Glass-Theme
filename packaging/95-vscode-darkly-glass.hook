@@ -9,4 +9,4 @@ Target = code-insiders
 [Action]
 Description = Reapplying the Darkly Glass VS Code transparency patch...
 When = PostTransaction
-Exec = /usr/local/lib/vscode-darkly-glass/patch-vscode --apply --all --quiet --best-effort
+Exec = /usr/local/lib/vscode-darkly-glass/reapply-after-update
